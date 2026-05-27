@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Reservas - UniReserve</title>
+    <link rel="stylesheet" href="Css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Uni<span>Reserve</span></div>
+            <nav>
+                <a href="dash_admin.html">Inicio</a>
+                <a href="gestion_usuarios.html">Usuarios</a>
+                <a href="gestion_recursos.html">Recursos</a>
+                <a href="gestion_reservas.html">Reservas</a>
+                <a href="reportes_admin.html">Reportes</a>
+                <a href="index.html">Cerrar Sesión</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h3>Gestión de Reservas</h3>
+            <div id="mensaje" class="alert alert-success" style="display: none;"></div>
+            <div id="listaReservas">Cargando...</div>
+        </div>
+    </div>
+
+    <script>
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario || usuario.rol !== 'admin') window.location.href = 'index.html';
+
+        function cargarReservas() {
+            fetch('backend/listar_reservas.php')
+                .then(res => res.json())
+                .then(data => {
+                    const div = document.getElementById('listaReservas');
+                    if (data.length === 0) {
+                        div.innerHTML = '<p>No hay reservas registradas.</p>';
+                        return;
+                    }
+                    let html = '<table><thead><tr><th>Usuario</th><th>Recurso</th><th>Fecha</th><th>Horario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>';
+                    data.forEach(r => {
+                        let estadoClass = '';
+                        let botones = '';
+                        
+                        if (r.estado === 'pendiente') {
+                            estadoClass = 'style="color:orange"';
+                            botones = `
+                                <button class="btn btn-success" onclick="aprobarReserva(${r.id_reserva})">Aprobar</button>
+                                <button class="btn btn-danger" onclick="rechazarReserva(${r.id_reserva})">Rechazar</button>
+                            `;
+                        } else if (r.estado === 'aprobada') {
+                            estadoClass = 'style="color:green"';
+                            botones = `<button class="btn btn-warning" onclick="cancelarReserva(${r.id_reserva})">Cancelar</button>`;
+                        } else if (r.estado === 'rechazada') {
+                            estadoClass = 'style="color:red"';
+                            botones = '—';
+                        } else if (r.estado === 'cancelada') {
+                            estadoClass = 'style="color:gray"';
+                            botones = '—';
+                        }
+                        
+                        html += `<tr>
+                            <td>${r.nombre} ${r.apellido}<br><small>${r.correo}</small></td>
+                            <td>${r.nombre_recurso}</td>
+                            <td>${r.fecha}</td>
+                            <td>${r.hora_inicio} - ${r.hora_fin}</td>
+                            <td ${estadoClass}>${r.estado}</td>
+                            <td>${botones}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table>';
+                    div.innerHTML = html;
+                });
+        }
+
+        window.aprobarReserva = async (id_reserva) => {
+            const response = await fetch('backend/aprobar_reserva.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_reserva, estado: 'aprobada' })
+            });
+            const data = await response.json();
+            mostrarMensaje(data.message, data.success);
+            if (data.success) cargarReservas();
+        };
+
+        window.rechazarReserva = async (id_reserva) => {
+            const response = await fetch('backend/aprobar_reserva.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_reserva, estado: 'rechazada' })
+            });
+            const data = await response.json();
+            mostrarMensaje(data.message, data.success);
+            if (data.success) cargarReservas();
+        };
+
+        window.cancelarReserva = async (id_reserva) => {
+            if (!confirm('¿Cancelar esta reserva?')) return;
+            const response = await fetch('backend/cancelar_reserva.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_reserva, id_usuario: null })
+            });
+            const data = await response.json();
+            mostrarMensaje(data.message, data.success);
+            if (data.success) cargarReservas();
+        };
+
+        function mostrarMensaje(mensaje, exito) {
+            const msg = document.getElementById('mensaje');
+            msg.className = exito ? 'alert alert-success' : 'alert alert-error';
+            msg.textContent = mensaje;
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        cargarReservas();
+    </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>UniReserve - Estudiante</title>
+    <link rel="stylesheet" href="Css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Uni<span>Reserve</span></div>
+            <nav>
+                <a href="dash_estudiante.html">Inicio</a>
+                <a href="reserva.html">Reservar</a>
+                <a href="mis_reservas.html">Mis Reservas</a>
+                <a href="recursos.html">Recursos</a>
+                <a href="index.html" id="cerrarSesion">Cerrar Sesión</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h3>Bienvenido, <span id="nombreUsuario"></span></h3>
+            <p>Desde aquí puedes reservar salones, laboratorios y equipos tecnológicos.</p>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <h3>Reservas Activas</h3>
+                    <div id="reservasActivas">Cargando...</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <h3>Acciones Rápidas</h3>
+                    <a href="reserva.html" class="btn btn-primary">Nueva Reserva</a>
+                    <a href="mis_reservas.html" style="margin-left: 10px;" class="btn btn-success">Mis Reservas</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>UniReserve - Sistema de Reserva de Recursos Universitarios</p>
+    </footer>
+
+    <script>
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario) window.location.href = 'index.html';
+        document.getElementById('nombreUsuario').textContent = usuario.nombre + ' ' + usuario.apellido;
+
+        document.getElementById('cerrarSesion').addEventListener('click', (e) => {
+            e.preventDefault();
+            localStorage.removeItem('usuario');
+            window.location.href = 'index.html';
+        });
+
+        // Cargar reservas activas
+        fetch(`backend/listar_reservas.php?id_usuario=${usuario.id_usuario}`)
+            .then(res => res.json())
+            .then(data => {
+                const div = document.getElementById('reservasActivas');
+                if (data.length === 0) {
+                    div.innerHTML = '<p>No tienes reservas activas.</p>';
+                } else {
+                    let html = '<ul style="list-style: none;">';
+                    data.slice(0, 5).forEach(r => {
+                        html += `<li>📌 ${r.nombre_recurso} - ${r.fecha} (${r.hora_inicio} a ${r.hora_fin})</li>`;
+                    });
+                    html += '</ul>';
+                    div.innerHTML = html;
+                }
+            });
+    </script>
+</body>
+</html>

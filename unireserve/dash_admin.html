@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>UniReserve - Administrador</title>
+    <link rel="stylesheet" href="Css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Uni<span>Reserve</span></div>
+            <nav>
+                <a href="dash_admin.html">Inicio</a>
+                <a href="gestion_usuarios.html">Usuarios</a>
+                <a href="gestion_recursos.html">Recursos</a>
+                <a href="gestion_reservas.html">Reservas</a>
+                <a href="reportes_admin.html">Reportes</a>
+                <a href="index.html">Cerrar Sesión</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h3>Panel de Administración</h3>
+            <p>Bienvenido <span id="nombreUsuario"></span>, desde aquí puedes gestionar todo el sistema.</p>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <h3>👥 Usuarios</h3>
+                    <div id="totalUsuarios">Cargando...</div>
+                    <a href="gestion_usuarios.html" class="btn btn-primary" style="margin-top: 10px;">Gestionar Usuarios</a>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <h3>Recursos</h3>
+                    <div id="totalRecursos">Cargando...</div>
+                    <a href="gestion_recursos.html" class="btn btn-primary" style="margin-top: 10px;">Gestionar Recursos</a>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <h3>Reservas Pendientes</h3>
+                    <div id="reservasPendientes">Cargando...</div>
+                    <a href="gestion_reservas.html" class="btn btn-warning" style="margin-top: 10px;">Revisar Reservas</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Accesos Rápidos</h3>
+            <a href="gestion_usuarios.html" class="btn btn-success">Crear Usuario</a>
+            <a href="gestion_recursos.html" class="btn btn-success">Agregar Recurso</a>
+            <a href="reportes_admin.html" class="btn btn-info">Ver Reportes</a>
+        </div>
+    </div>
+
+    <footer>
+        <p>UniReserve - Sistema de Reserva de Recursos Universitarios</p>
+    </footer>
+
+    <script>
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario || usuario.rol !== 'admin') window.location.href = 'index.html';
+        document.getElementById('nombreUsuario').textContent = usuario.nombre + ' ' + usuario.apellido;
+
+        document.querySelectorAll('nav a[href="index.html"]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('usuario');
+                window.location.href = 'index.html';
+            });
+        });
+
+        fetch('backend/reportes.php?tipo=estadisticas_admin')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('totalUsuarios').innerHTML = `<p>Total: ${data.total_usuarios || 0}</p>`;
+                document.getElementById('totalRecursos').innerHTML = `<p>Total: ${data.total_recursos || 0}</p>`;
+                document.getElementById('reservasPendientes').innerHTML = `<p>Pendientes: ${data.reservas_pendientes || 0}</p>`;
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>UniReserve - Nueva Reserva</title>
+    <link rel="stylesheet" href="Css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Uni<span>Reserve</span></div>
+            <nav>
+                <a href="dash_estudiante.html">Inicio</a>
+                <a href="reserva.html">Reservar</a>
+                <a href="mis_reservas.html">Mis Reservas</a>
+                <a href="recursos.html">Recursos</a>
+                <a href="index.html">Cerrar Sesión</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h3>Nueva Reserva</h3>
+            <div id="mensaje" class="alert alert-success" style="display: none;"></div>
+
+            <form id="reservaForm">
+                <div class="form-group">
+                    <label>Seleccionar Recurso</label>
+                    <select id="id_recurso" required>
+                        <option value="">Cargando recursos...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="fecha" required>
+                </div>
+                <div class="form-group">
+                    <label>Hora de inicio</label>
+                    <input type="time" id="hora_inicio" required>
+                </div>
+                <div class="form-group">
+                    <label>Hora de fin</label>
+                    <input type="time" id="hora_fin" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Confirmar Reserva</button>
+                <a href="dash_estudiante.html" class="btn" style="background:#95a5a6;">⬅ Volver</a>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario) window.location.href = 'index.html';
+
+        // Cargar recursos disponibles
+        fetch('backend/listar_recursos.php')
+            .then(res => res.json())
+            .then(data => {
+                const select = document.getElementById('id_recurso');
+                select.innerHTML = '<option value="">Seleccione un recurso</option>';
+                data.forEach(r => {
+                    select.innerHTML += `<option value="${r.id_recurso}">${r.nombre} (${r.ubicacion}) - Cap: ${r.capacidad}</option>`;
+                });
+            });
+
+        // Enviar reserva
+        document.getElementById('reservaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const reserva = {
+                id_usuario: usuario.id_usuario,
+                id_recurso: document.getElementById('id_recurso').value,
+                fecha: document.getElementById('fecha').value,
+                hora_inicio: document.getElementById('hora_inicio').value,
+                hora_fin: document.getElementById('hora_fin').value
+            };
+
+            const response = await fetch('backend/registrar_reserva.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reserva)
+            });
+            const data = await response.json();
+
+            const msg = document.getElementById('mensaje');
+            if (data.success) {
+                msg.className = 'alert alert-success';
+                msg.textContent = data.message;
+                msg.style.display = 'block';
+                document.getElementById('reservaForm').reset();
+                setTimeout(() => window.location.href = 'mis_reservas.html', 1500);
+            } else {
+                msg.className = 'alert alert-error';
+                msg.textContent = data.message;
+                msg.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

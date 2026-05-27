@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>UniReserve - Docente</title>
+    <link rel="stylesheet" href="Css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">Uni<span>Reserve</span></div>
+            <nav>
+                <a href="dash_docente.html">Inicio</a>
+                <a href="reserva.html">Reservar</a>
+                <a href="mis_reservas.html">Mis Reservas</a>
+                <a href="recursos.html">Recursos</a>
+                <a href="index.html">Cerrar Sesión</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h3>Bienvenido Docente, <span id="nombreUsuario"></span></h3>
+            <p>Tienes permisos para reservar salones, laboratorios y equipos para tus actividades académicas.</p>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <h3>Mis Reservas Activas</h3>
+                    <div id="reservasActivas">Cargando...</div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <h3>Estadísticas Rápidas</h3>
+                    <div id="estadisticas">Cargando...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Acciones Rápidas</h3>
+            <a href="reserva.html" class="btn btn-primary">Nueva Reserva</a>
+            <a href="mis_reservas.html" class="btn btn-success">Ver Mis Reservas</a>
+            <a href="recursos.html" class="btn btn-info">Ver Recursos</a>
+        </div>
+    </div>
+
+    <footer>
+        <p>UniReserve - Sistema de Reserva de Recursos Universitarios</p>
+    </footer>
+
+    <script>
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario) window.location.href = 'index.html';
+        if (usuario.rol !== 'docente' && usuario.rol !== 'admin') window.location.href = 'dash_estudiante.html';
+        document.getElementById('nombreUsuario').textContent = usuario.nombre + ' ' + usuario.apellido;
+
+        document.querySelectorAll('nav a[href="index.html"]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                localStorage.removeItem('usuario');
+                window.location.href = 'index.html';
+            });
+        });
+
+        // Cargar reservas activas del docente
+        fetch(`backend/listar_reservas.php?id_usuario=${usuario.id_usuario}`)
+            .then(res => res.json())
+            .then(data => {
+                const div = document.getElementById('reservasActivas');
+                const activas = data.filter(r => r.estado === 'aprobada' || r.estado === 'pendiente');
+                if (activas.length === 0) {
+                    div.innerHTML = '<p>No tienes reservas activas.</p>';
+                } else {
+                    let html = '<ul style="list-style: none;">';
+                    activas.forEach(r => {
+                        html += `<li> ${r.nombre_recurso} - ${r.fecha} (${r.hora_inicio} a ${r.hora_fin}) - <strong>${r.estado}</strong></li>`;
+                    });
+                    html += '</ul>';
+                    div.innerHTML = html;
+                }
+            });
+
+        // Cargar estadísticas
+        fetch(`backend/reportes.php?tipo=estadisticas&id_usuario=${usuario.id_usuario}`)
+            .then(res => res.json())
+            .then(data => {
+                const div = document.getElementById('estadisticas');
+                div.innerHTML = `
+                    <p>Total reservas: ${data.total_reservas || 0}</p>
+                    <p>Reservas aprobadas: ${data.reservas_aprobadas || 0}</p>
+                    <p>Reservas pendientes: ${data.reservas_pendientes || 0}</p>
+                `;
+            });
+    </script>
+</body>
+</html>
